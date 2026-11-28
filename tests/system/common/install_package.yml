@@ -1,0 +1,27 @@
+---
+- name: Check whether the pfSense package is installed
+  ansible.builtin.command:
+    argv: [/usr/local/sbin/pkg-static, info, -e, "{{ system_package }}"]
+  register: package_status
+  changed_when: false
+  failed_when: package_status.rc not in [0, 1]
+
+- name: Install the pfSense package when missing
+  when: package_status.rc == 1
+  block:
+    # A boot-time pkg process can hold the catalogue lock and cause pkg update to skip a repository.
+    - name: Refresh the appliance package catalogues
+      ansible.builtin.command: /usr/local/sbin/pkg-static -o FETCH_TIMEOUT=20 -o FETCH_RETRY=2 update -f
+      environment:
+        LC_ALL: C
+      register: package_catalogue
+      changed_when: false
+      until:
+        - package_catalogue.rc == 0
+        - "'Waiting for another process' not in (package_catalogue.stdout ~ package_catalogue.stderr)"
+      retries: 6
+      delay: 5
+
+    - name: Install {{ system_package }} from the appliance package repository
+      ansible.builtin.command:
+        argv: [/usr/local/sbin/pkg-static, -o, FETCH_TIMEOUT=20, -o, FETCH_RETRY=2, install, -U, -y, "{{ system_package }}"]
