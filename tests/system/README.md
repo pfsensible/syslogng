@@ -1,8 +1,10 @@
 # pfSense system tests
 
-The starter playbook waits for pfSense to finish booting, verifies that Ansible
-can execute a module over SSH, and installs the collection's package if needed.
-Add collection-specific tasks after package setup in `playbook.yml`.
+The playbook installs syslog-ng, configures TCP listeners on LAN and loopback
+port 5514, and checks that the PID in the syslog-ng PID file owns both sockets.
+It sends a unique syslog message to each listener and checks that the messages
+reach both the default log and a log added through the advanced module. It
+then disables the service and checks that the process exits.
 
 ## Appliance image
 
@@ -19,11 +21,9 @@ production credentials out of the image.
 
 ## Package selection
 
-The runner reads the collection name from `galaxy.yml` and defaults to
-`pfSense-pkg-<name>`. For example, `pfsensible.frr` uses `pfSense-pkg-frr`.
-The unrenamed template and `pfsensible.core` default to a package-free smoke test.
-If the package name differs from the collection name, pass its exact name with
-`--package` or set `PFSENSE_PACKAGE`. Use `--package ''` to skip package setup.
+The runner defaults to `pfSense-pkg-syslog-ng`. Use `--package` or
+`PFSENSE_PACKAGE` to select a different package name. Use `--package ''` to
+run only the appliance startup and SSH checks.
 
 When a package is selected, the runner allows outbound traffic on the VM's WAN.
 If the package is missing, the guest's configured repository must provide it and
@@ -43,7 +43,7 @@ python3 tests/system/run.py --image /path/to/pfsense-ci.qcow2
 The runner boots a temporary overlay and writes logs to `tests/output/system`.
 For another run, use `--output` to select a new or empty directory.
 
-If your tests use `pfsensible.core`, install it with
+Install the `pfsensible.core` dependency with
 `ansible-galaxy collection install 'pfsensible.core:>=0.7.2'` or set
 `ANSIBLE_COLLECTIONS_PATH` to the directory containing its `ansible_collections`
 tree. The runner searches the checkout under test first.
