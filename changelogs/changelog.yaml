@@ -1,0 +1,17 @@
+ancestor: null
+releases:
+  0.1.0:
+    changes:
+      bugfixes:
+      - pfsense_syslogng - Write general settings defaults and explicit on/off values
+        with pfsensible.core 0.7.2.
+    fragments:
+    - syslogng_core_compatibility.yml
+    modules:
+    - description: Manage pfSense syslog\-ng general settings.
+      name: pfsense_syslogng
+      namespace: ''
+    - description: Manage pfSense syslog\-ng advanced objects.
+      name: pfsense_syslogng_advanced
+      namespace: ''
+    release_date: '2026-11-28'

@@ -1,0 +1,31 @@
+objects:
+  role: {}
+plugins:
+  become: {}
+  cache: {}
+  callback: {}
+  cliconf: {}
+  connection: {}
+  eda_event_filter: {}
+  eda_event_source: {}
+  filter: {}
+  httpapi: {}
+  inventory: {}
+  lookup: {}
+  module:
+    pfsense_syslogng:
+      description: Manage pfSense syslog-ng general settings
+      name: pfsense_syslogng
+      namespace: ''
+      version_added: 0.1.0
+    pfsense_syslogng_advanced:
+      description: Manage pfSense syslog-ng advanced objects
+      name: pfsense_syslogng_advanced
+      namespace: ''
+      version_added: 0.1.0
+  netconf: {}
+  shell: {}
+  strategy: {}
+  test: {}
+  vars: {}
+version: 0.1.0
