@@ -1,0 +1,35 @@
+<pfsense>
+  <interfaces>
+    <wan><if>vtnet0</if><descr>WAN</descr></wan>
+    <lan><if>vtnet1</if><descr>LAN</descr></lan>
+    <opt1><if>vtnet2</if><descr>Server Network</descr></opt1>
+  </interfaces>
+  <ca><refid>ca01</refid><descr>Internal CA</descr><crt>cGVt</crt></ca>
+  <cert><refid>cert01</refid><descr>Firewall's Syslog</descr><crt>cGVt</crt><prv>cHJ2</prv></cert>
+  <cert><refid>cert02</refid><descr>No private key</descr><crt>cGVt</crt></cert>
+  <installedpackages>
+    <package><name>syslog-ng</name></package>
+    <syslogng>
+      <config>
+        <enable>on</enable>
+        <interfaces>lan</interfaces>
+        <default_protocol>udp</default_protocol>
+        <default_port>5140</default_port>
+        <default_logdir>/var/syslog-ng</default_logdir>
+        <default_logfile>default.log</default_logfile>
+        <archive_frequency>daily</archive_frequency>
+        <compress_archives>on</compress_archives>
+        <compress_type>gz</compress_type>
+        <max_archives>30</max_archives>
+        <include_scl>on</include_scl>
+      </config>
+    </syslogng>
+    <syslogngadvanced>
+      <config>
+        <objectname>_DEFAULT</objectname>
+        <objecttype>source</objecttype>
+        <objectparameters>overridden on resync</objectparameters>
+      </config>
+    </syslogngadvanced>
+  </installedpackages>
+</pfsense>
