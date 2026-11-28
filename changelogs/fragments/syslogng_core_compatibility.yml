@@ -1,0 +1,2 @@
+bugfixes:
+  - pfsense_syslogng - Write general settings defaults and explicit on/off values with pfsensible.core 0.7.2.

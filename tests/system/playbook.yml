@@ -1,7 +1,11 @@
 ---
-- name: Smoke-test a disposable pfSense appliance
+- name: Test syslog-ng on a disposable pfSense appliance
   hosts: pfsense
   gather_facts: false
+  vars:
+    syslog_ng_port: 5514
+    syslog_ng_addresses: ['127.0.0.1', '192.168.100.2']
+    syslog_ng_logdir: /var/syslog-ng-appliance-test
   tasks:
     - name: Wait for appliance startup to finish
       ansible.builtin.import_tasks: common/wait_ready.yml
@@ -12,3 +16,103 @@
     - name: Prepare the collection's pfSense package
       ansible.builtin.include_tasks: common/install_package.yml
       when: system_package | default('') | length > 0
+
+    - name: Verify the running syslog-ng service
+      when: system_package | default('') | length > 0
+      block:
+        - name: Configure the TCP listener
+          pfsensible.syslogng.pfsense_syslogng: &listener
+            enable: true
+            interfaces: [LAN, lo0]
+            default_protocol: tcp
+            default_port: "{{ syslog_ng_port }}"
+            default_logdir: "{{ syslog_ng_logdir }}"
+            default_logfile: default.log
+            compress_archives: false
+
+        - name: Configure a second log file
+          pfsensible.syslogng.pfsense_syslogng_advanced:
+            objectname: d_pfsensible_appliance
+            objecttype: destination
+            objectparameters: '{ file("{{ syslog_ng_logdir }}/advanced.log"); };'
+
+        - name: Route test messages to the second log file
+          pfsensible.syslogng.pfsense_syslogng_advanced:
+            objectname: pfsensible_appliance
+            objecttype: log
+            objectparameters: '{ source(_DEFAULT); filter { message("pfsensible-appliance-"); }; destination(d_pfsensible_appliance); };'
+
+        - name: Reapply the TCP listener settings
+          pfsensible.syslogng.pfsense_syslogng: *listener
+          register: listener_reapply
+          failed_when: listener_reapply is failed or listener_reapply is changed
+
+        - name: Read the running service PID
+          ansible.builtin.command: /bin/cat /var/run/syslog-ng.pid
+          register: syslog_ng_pid
+          changed_when: false
+          until: syslog_ng_pid.rc == 0 and syslog_ng_pid.stdout is match('^[0-9]+$')
+          retries: 10
+          delay: 1
+
+        - name: Verify syslog-ng owns the TCP listener on each configured address
+          ansible.builtin.command:
+            argv: [/usr/bin/sockstat, -4, -l, -P, tcp, -p, "{{ syslog_ng_port }}"]
+          register: listener_sockets
+          changed_when: false
+          vars:
+            expected_socket: >-
+              {{ '^\s*\S+\s+syslog-ng\s+' ~ syslog_ng_pid.stdout ~ '\s+\d+\s+tcp4\s+' ~ (item | regex_escape) ~ ':' ~ syslog_ng_port ~ '\s' }}
+          until:
+            - listener_sockets.rc == 0
+            - listener_sockets.stdout_lines | select('match', expected_socket) | list | length == 1
+          retries: 10
+          delay: 1
+          loop: "{{ syslog_ng_addresses }}"
+
+        - name: Send a unique syslog message to each TCP listener
+          ansible.builtin.command:
+            argv:
+              - "{{ ansible_python_interpreter }}"
+              - -c
+              - |
+                import socket
+                import sys
+                import uuid
+
+                address, port = sys.argv[1:]
+                token = "pfsensible-appliance-" + uuid.uuid4().hex
+                message = ("<14>1 - localhost appliance-test - - - " + token).encode("ascii")
+                with socket.create_connection((address, int(port)), timeout=5) as connection:
+                    connection.sendall(str(len(message)).encode("ascii") + b" " + message)
+                print(token)
+              - "{{ item }}"
+              - "{{ syslog_ng_port }}"
+          changed_when: false
+          register: syslog_ng_messages
+          loop: "{{ syslog_ng_addresses }}"
+
+        - name: Verify both listeners wrote to the default and advanced log files
+          ansible.builtin.command:
+            argv: [/usr/bin/grep, -F, --, "{{ item.0.stdout }}", "{{ syslog_ng_logdir }}/{{ item.1 }}"]
+          changed_when: false
+          register: received_message
+          until: received_message.rc == 0
+          retries: 10
+          delay: 1
+          loop: "{{ syslog_ng_messages.results | product(['default.log', 'advanced.log']) | list }}"
+          loop_control:
+            label: "{{ item.0.item }} to {{ item.1 }}"
+
+        - name: Disable the syslog-ng service
+          pfsensible.syslogng.pfsense_syslogng:
+            enable: false
+
+        - name: Verify the syslog-ng process stopped
+          ansible.builtin.command: /usr/bin/pgrep -x syslog-ng
+          register: syslog_ng_process
+          changed_when: false
+          until: syslog_ng_process.rc == 1
+          retries: 10
+          delay: 1
+          failed_when: syslog_ng_process.rc != 1
