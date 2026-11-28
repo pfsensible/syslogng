@@ -1,6 +1,6 @@
 # Repository guide
 
-This is the `pfsensible.COLLECTION` Ansible collection. Its modules manage pfSense
+This is the `pfsensible.syslogng` Ansible collection. Its modules manage pfSense
 configuration in `/cf/conf/config.xml` and call pfSense PHP functions to apply
 changes. It builds upon the `pfsensible.core` collection for base functionality.
 
@@ -24,7 +24,7 @@ changes. It builds upon the `pfsensible.core` collection for base functionality.
   `tests/unit/plugins/module_utils/`. For configuration changes, use the
   existing tests to check saved XML, repeat-run idempotence, and check mode
   where applicable.
-- Run `ansible-test` from a checkout at `ansible_collections/pfsensible/COLLECTION`.
+- Run `ansible-test` from a checkout at `ansible_collections/pfsensible/syslogng`.
   The unit tests depend on `community.internal_test_tools`. See the
   [CI workflow](.github/workflows/main.yml) for dependencies, supported Python
   and Ansible versions, and the native XML serializer test commands.

@@ -121,7 +121,7 @@ def main():
         if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_]+", value):
             parser.error(f"{galaxy_path} must define a valid collection {field}")
     package = args.package
-    if package is None and collection["name"] != "COLLECTION" and (collection["namespace"], collection["name"]) != ("pfsensible", "core"):
+    if package is None and collection["name"] != "syslogng" and (collection["namespace"], collection["name"]) != ("pfsensible", "core"):
         package = f"pfSense-pkg-{collection['name']}"
     if package and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9+_.-]*", package):
         parser.error("Invalid pfSense package name")

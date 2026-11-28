@@ -1,0 +1,3 @@
+# Keep the older Ansible test runner compatible with pytest-forked.
+# https://github.com/pytest-dev/pytest-forked/pull/112
+pytest<9.2
