@@ -10,6 +10,7 @@ import io
 import json
 import re
 from pathlib import Path
+from unittest.mock import Mock
 from xml.etree import ElementTree as ET
 
 import pytest
@@ -44,6 +45,8 @@ class Appliance:
         monkeypatch.setattr(syslogng, "CONFIG_DIR", str(path.parent))
         monkeypatch.setattr(AnsibleModule, "exit_json", exit_json)
         monkeypatch.setattr(AnsibleModule, "fail_json", fail_json)
+        # Keep Ansible's host syslog handling from intercepting malformed test input.
+        monkeypatch.setattr(AnsibleModule, "log", Mock())
         monkeypatch.setattr(AnsibleModule, "run_command", self.run_command)
 
     def open_config(self, module):
