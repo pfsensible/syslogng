@@ -25,6 +25,7 @@ from ansible_collections.community.internal_test_tools.tests.unit.plugins.module
 from ansible_collections.pfsensible.core.plugins.module_utils import module_base
 from ansible_collections.pfsensible.core.plugins.module_utils.pfsense import PFSenseModule
 from ansible_collections.pfsensible.syslogng.plugins.module_utils import syslogng
+from ansible_collections.pfsensible.syslogng.plugins.modules import pfsense_syslogng_advanced_aggregate
 
 FIXTURE = Path(__file__).parent / "fixtures" / "syslogng.xml"
 
@@ -42,6 +43,7 @@ class Appliance:
         self.listener_rows = []
         self.syntax_result = (0, "", "")
         monkeypatch.setattr(module_base, "PFSenseModule", self.open_config)
+        monkeypatch.setattr(pfsense_syslogng_advanced_aggregate, "PFSenseModule", self.open_config)
         monkeypatch.setattr(syslogng, "CONFIG_DIR", str(path.parent))
         monkeypatch.setattr(AnsibleModule, "exit_json", exit_json)
         monkeypatch.setattr(AnsibleModule, "fail_json", fail_json)
