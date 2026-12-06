@@ -129,7 +129,7 @@ def main():
     # Refuse reusing previous credentials, overlays, or evidence.
     if any(output.iterdir()):
         parser.error("--output must be an empty directory")
-    for executable in ("qemu-img", "qemu-system-x86_64", "xorriso", "ssh", "ssh-keygen", args.ansible_playbook):
+    for executable in ("qemu-img", "qemu-system-x86_64", "xorriso", "ssh", "ssh-keygen", "sed", "tee", args.ansible_playbook):
         if not shutil.which(executable):
             parser.error("Required executable is missing: " + executable)
     info = json.loads(run(["qemu-img", "info", "--output=json", str(image)], capture_output=True, text=True).stdout)
@@ -233,6 +233,7 @@ def main():
         ANSIBLE_COLLECTIONS_PATH=os.pathsep.join((str(output / "collections"), dependency_paths)),
         ANSIBLE_LOCAL_TEMP=str(output / "ansible-tmp"),
         ANSIBLE_NOCOLOR="1",
+        PYTHONUNBUFFERED="1",
     )
     process = None
     try:
@@ -267,22 +268,32 @@ def main():
             raise RuntimeError("Unable to identify appliance Python; inspect preflight.log")
         inventory["all"]["children"]["pfsense"]["hosts"]["appliance"]["ansible_python_interpreter"] = interpreters[0]
         (output / "inventory.json").write_text(json.dumps(inventory, indent=2))
-        ansible_log = output / "ansible.log"
-        with ansible_log.open("w") as log:
-            result = subprocess.run(
-                [args.ansible_playbook, "-i", str(output / "inventory.json"), str(ROOT / "tests/system/playbook.yml")],
-                env=env,
-                stdout=log,
-                stderr=subprocess.STDOUT,
-                timeout=1800,
-                check=False,
-            )
-        # The default callback labels pending retries as failures, even when the task later succeeds.
-        log_text = re.sub(r"^FAILED - RETRYING:", "RETRYING:", ansible_log.read_text(), flags=re.MULTILINE)
-        ansible_log.write_text(log_text)
-        print(log_text, flush=True)
+        with subprocess.Popen(["tee", str(output / "ansible.log")], stdin=subprocess.PIPE) as tee:
+            # The default callback labels pending retries as failures, even when the task later succeeds.
+            retry_filter = ["sed", "-u", "s/^FAILED - RETRYING:/RETRYING:/"]
+            with subprocess.Popen(retry_filter, stdin=subprocess.PIPE, stdout=tee.stdin) as log_filter:
+                tee.stdin.close()
+                try:
+                    result = subprocess.run(
+                        [args.ansible_playbook, "-i", str(output / "inventory.json"), str(ROOT / "tests/system/playbook.yml")],
+                        env=env,
+                        stdout=log_filter.stdin,
+                        stderr=subprocess.STDOUT,
+                        timeout=1800,
+                        check=False,
+                    )
+                finally:
+                    log_filter.stdin.close()
+                    for log_process in (log_filter, tee):
+                        try:
+                            log_process.wait(timeout=5)
+                        except subprocess.TimeoutExpired:
+                            # An Ansible worker may still hold the pipe open after a timeout.
+                            log_process.kill()
         if result.returncode:
             raise RuntimeError("Appliance assertions failed; inspect ansible.log")
+        if log_filter.returncode or tee.returncode:
+            raise RuntimeError("Unable to stream or save the appliance playbook output")
     finally:
         if process is not None and process.poll() is None:
             capture_monitor(monitor_path, output)
