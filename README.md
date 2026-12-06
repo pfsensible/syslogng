@@ -59,6 +59,7 @@ The following modules are currently available:
 
 * [pfsense_syslogng](plugins/modules/pfsense_syslogng.py) manages the service, listeners, TLS, and log rotation.
 * [pfsense_syslogng_advanced](plugins/modules/pfsense_syslogng_advanced.py) manages custom syslog-ng configuration objects.
+* [pfsense_syslogng_advanced_aggregate](plugins/modules/pfsense_syslogng_advanced_aggregate.py) manages a list of custom objects with one syntax check and one service resync when changes are applied.
 
 ## License
 
