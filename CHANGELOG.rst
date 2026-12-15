@@ -4,6 +4,14 @@ Pfsensible.syslogng Release Notes
 
 .. contents:: Topics
 
+v0.2.0
+======
+
+New Modules
+-----------
+
+- pfsensible.syslogng.pfsense_syslogng_advanced_aggregate - Manage multiple pfSense syslog\-ng advanced objects.
+
 v0.1.0
 ======
 

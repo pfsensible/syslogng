@@ -23,9 +23,14 @@ plugins:
       name: pfsense_syslogng_advanced
       namespace: ''
       version_added: 0.1.0
+    pfsense_syslogng_advanced_aggregate:
+      description: Manage multiple pfSense syslog-ng advanced objects
+      name: pfsense_syslogng_advanced_aggregate
+      namespace: ''
+      version_added: 0.2.0
   netconf: {}
   shell: {}
   strategy: {}
   test: {}
   vars: {}
-version: 0.1.0
+version: 0.2.0

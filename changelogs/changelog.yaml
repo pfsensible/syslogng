@@ -15,3 +15,9 @@ releases:
       name: pfsense_syslogng_advanced
       namespace: ''
     release_date: '2026-11-28'
+  0.2.0:
+    modules:
+    - description: Manage multiple pfSense syslog\-ng advanced objects.
+      name: pfsense_syslogng_advanced_aggregate
+      namespace: ''
+    release_date: '2026-12-15'
